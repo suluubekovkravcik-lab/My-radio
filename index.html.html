@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Кыргыз радио</title>
+<style>
+:root{
+  --bg:#0a0d1c; --panel:#141934; --line:#262d57;
+  --red:#ff3b4e; --gold:#ffd23f; --text:#f2f4ff; --muted:#8c93bd;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{
+  background:radial-gradient(ellipse at 50% 0%,#1d1440 0%,var(--bg) 55%);
+  color:var(--text);
+  font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  padding:max(20px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom));
+  display:flex;justify-content:center;
+}
+main{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center}
+h1{font-size:2rem;letter-spacing:.02em;text-align:center;text-shadow:0 0 18px rgba(255,59,78,.6)}
+.slogan{color:var(--muted);margin-top:6px;text-align:center;font-size:1rem}
+
+/* Play button */
+.stage{position:relative;margin:34px 0 14px;width:210px;height:210px;display:grid;place-items:center}
+.ring{position:absolute;inset:0;border-radius:50%;border:2px dashed var(--gold);opacity:.35}
+.playing .ring{animation:spin 18s linear infinite;opacity:.7}
+@keyframes spin{to{transform:rotate(360deg)}}
+#play{
+  width:160px;height:160px;border-radius:50%;border:0;cursor:pointer;
+  background:radial-gradient(circle at 35% 30%,#ff6b79,var(--red) 60%,#c4172b);
+  box-shadow:0 0 28px rgba(255,59,78,.65),0 0 70px rgba(255,59,78,.3);
+  display:grid;place-items:center;transition:transform .15s;
+}
+#play:active{transform:scale(.95)}
+#play svg{width:64px;height:64px;fill:#fff}
+#play .ico-pause{display:none}
+.playing #play .ico-play{display:none}
+.playing #play .ico-pause{display:block}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+.now{color:var(--gold);font-weight:700;text-align:center;min-height:1.4em;text-shadow:0 0 10px rgba(255,210,63,.45)}
+.status{color:var(--muted);font-size:.85rem;min-height:1.2em;margin-top:2px;text-align:center}
+.status.err{color:var(--red)}
+
+/* Wave */
+.wave{display:flex;align-items:center;justify-content:center;gap:4px;height:48px;margin:14px 0 6px}
+.wave i{display:block;width:5px;height:6px;border-radius:3px;background:linear-gradient(var(--gold),var(--red));
+  box-shadow:0 0 8px rgba(255,210,63,.5);transition:height .2s}
+.playing .wave i{animation:bar 1s ease-in-out infinite}
+@keyframes bar{0%,100%{height:6px}50%{height:44px}}
+
+/* Progress */
+.time{width:100%;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.8rem}
+#seek{flex:1}
+
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:var(--line);width:100%}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px rgba(255,210,63,.7)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--gold)}
+
+/* Volume */
+.vol{width:100%;display:flex;align-items:center;gap:10px;margin-top:18px}
+.vol button{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:1.3rem;cursor:pointer}
+.vol button:active{background:var(--line)}
+.vol output{flex:none;width:42px;text-align:right;color:var(--muted);font-size:.85rem}
+
+/* Programs */
+h2{align-self:flex-start;font-size:1.1rem;margin:30px 0 10px}
+.list{width:100%;display:flex;flex-direction:column;gap:10px}
+.prog{
+  display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  padding:14px 16px;border-radius:16px;border:1px solid var(--line);
+  background:var(--panel);color:var(--text);font:inherit;cursor:pointer;
+}
+.prog .dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--line)}
+.prog b{display:block;font-size:1.02rem}
+.prog small{color:var(--muted)}
+.prog.active{border-color:var(--red);box-shadow:0 0 18px rgba(255,59,78,.35)}
+.prog.active .dot{background:var(--red);box-shadow:0 0 10px var(--red)}
+.prog.active.paused .dot{background:var(--gold);box-shadow:none}
+
+@media (prefers-reduced-motion:reduce){.playing .ring,.playing .wave i{animation:none}.playing .wave i{height:24px}}
+</style>
+</head>
+<body>
+<main id="app">
+  <h1>Кыргыз радио</h1>
+  <p class="slogan">Голос студентов Кыргызстана</p>
+
+  <div class="stage">
+    <div class="ring"></div>
+    <button id="play" aria-label="Играть или пауза">
+      <svg class="ico-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      <svg class="ico-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+    </button>
+  </div>
+
+  <div class="now" id="now">Нажмите «Прямой эфир»</div>
+  <div class="status" id="status"></div>
+
+  <div class="wave" aria-hidden="true">
+    <i style="animation-delay:-.9s"></i><i style="animation-delay:-.7s"></i><i style="animation-delay:-.5s"></i>
+    <i style="animation-delay:-.8s"></i><i style="animation-delay:-.3s"></i><i style="animation-delay:-.6s"></i>
+    <i style="animation-delay:-.1s"></i><i style="animation-delay:-.4s"></i><i style="animation-delay:-.75s"></i>
+    <i style="animation-delay:-.2s"></i><i style="animation-delay:-.55s"></i><i style="animation-delay:-.35s"></i>
+    <i style="animation-delay:-.85s"></i><i style="animation-delay:-.15s"></i><i style="animation-delay:-.65s"></i>
+  </div>
+
+  <div class="time"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="100" value="0" step="0.1" aria-label="Перемотка"><span id="dur">0:00</span></div>
+
+  <div class="vol">
+    <button id="down" aria-label="Тише">−</button>
+    <input type="range" id="vol" min="0" max="100" value="80" aria-label="Громкость">
+    <button id="up" aria-label="Громче">+</button>
+    <button id="mute" aria-label="Выключить звук">🔊</button>
+    <output id="volOut">80%</output>
+  </div>
+
+  <h2>Программы</h2>
+  <div class="list" id="list"></div>
+
+  <audio id="audio" preload="none"></audio>
+</main>
+
+<script>
+// Меняйте названия и файлы здесь:
+const PROGRAMS = [
+  {title:"Прямой эфир",        sub:"Главный эфир радио",  file:"efir.mp3"},
+  {title:"Студенческий час",   sub:"Программа 1",         file:"program1.mp3"},
+  {title:"Новости кампуса",    sub:"Программа 2",         file:"program2.mp3"},
+  {title:"Музыкальный блок",   sub:"Музыка без пауз",     file:"music1.mp3"}
+];
+
+const $ = id => document.getElementById(id);
+const audio = $("audio"), app = $("app"), list = $("list");
+let current = -1;
+
+PROGRAMS.forEach((p,i)=>{
+  const b = document.createElement("button");
+  b.className = "prog";
+  b.innerHTML = '<span class="dot"></span><span><b>'+p.title+'</b><small>'+p.sub+'</small></span>';
+  b.onclick = () => select(i);
+  list.appendChild(b);
+});
+
+function setStatus(t,err){ const s=$("status"); s.textContent=t||""; s.classList.toggle("err",!!err); }
+
+function select(i){
+  if(i === current){ toggle(); return; }
+  current = i;
+  audio.src = PROGRAMS[i].file;
+  audio.loop = (i === 0 || i === 3);
+  $("now").textContent = PROGRAMS[i].title;
+  setStatus("Загрузка…");
+  mark();
+  audio.play().catch(()=>{});
+}
+
+function toggle(){
+  if(current < 0){ select(0); return; }
+  audio.paused ? audio.play().catch(()=>{}) : audio.pause();
+}
+
+function mark(){
+  [...list.children].forEach((el,i)=>{
+    el.classList.toggle("active", i === current);
+    el.classList.toggle("paused", audio.paused);
+  });
+}
+
+audio.addEventListener("play",   ()=>{ app.classList.add("playing"); setStatus("В эфире"); mark(); });
+audio.addEventListener("pause",  ()=>{ app.classList.remove("playing"); if(current>=0) setStatus("Пауза"); mark(); });
+audio.addEventListener("ended",  ()=>{ app.classList.remove("playing"); setStatus("Эфир закончился"); mark(); });
+audio.addEventListener("waiting",()=> setStatus("Загрузка…"));
+audio.addEventListener("playing",()=> setStatus("В эфире"));
+audio.addEventListener("error",  ()=>{
+  app.classList.remove("playing");
+  setStatus("Не найден файл "+PROGRAMS[current].file+". Положите его в одну папку с index.html", true);
+});
+
+$("play").onclick = toggle;
+
+// Время и перемотка
+const fmt = s => isFinite(s) ? Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0") : "0:00";
+audio.addEventListener("timeupdate", ()=>{
+  $("cur").textContent = fmt(audio.currentTime);
+  if(audio.duration) $("seek").value = audio.currentTime / audio.duration * 100;
+});
+audio.addEventListener("loadedmetadata", ()=> $("dur").textContent = fmt(audio.duration));
+$("seek").oninput = e => { if(audio.duration) audio.currentTime = e.target.value/100*audio.duration; };
+
+// Громкость
+function setVol(v){
+  v = Math.max(0, Math.min(100, Math.round(v)));
+  audio.volume = v/100;
+  $("vol").value = v;
+  $("volOut").textContent = v+"%";
+  if(v>0 && audio.muted){ audio.muted=false; }
+  $("mute").textContent = (audio.muted || v===0) ? "🔇" : "🔊";
+}
+$("vol").oninput  = e => setVol(+e.target.value);
+$("up").onclick   = () => setVol(+$("vol").value + 10);
+$("down").onclick = () => setVol(+$("vol").value - 10);
+$("mute").onclick = () => { audio.muted = !audio.muted; $("mute").textContent = audio.muted ? "🔇" : "🔊"; };
+setVol(80);
+</script>
+</body>
+</html>
